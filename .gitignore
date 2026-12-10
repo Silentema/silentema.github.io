@@ -24,6 +24,9 @@ assets/models/Silentema/esperandov2.fbx
 # --- Foto original (el sitio usa yo-web.jpg) ---
 assets/img/Yo.jpg
 
+# --- CV original en inglés: trae tu teléfono, no se publica (la versión web es CV-Eric-Lopez-Parra.pdf) ---
+assets/CV.pdf
+
 # --- Archivos del sistema y del editor ---
 desktop.ini
 Thumbs.db

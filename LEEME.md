@@ -106,7 +106,7 @@ FBX le sigan quedando. El FBX original no se toca. Usa la ruta del `.glb` en `js
   category: 'personales',
   year: 2026,
   description: 'Breve descripción del proceso.',
-  software: ['ZBrush', 'Substance Painter'],
+  software: ['Blender', 'Substance Painter'],
   cover: 'assets/img/mi-personaje.jpg',
   images: ['assets/img/mi-personaje-2.jpg', 'assets/img/mi-personaje-wire.jpg'],
   models: [                                   // opcional: visor 3D (sólido / wireframe / ambos)
