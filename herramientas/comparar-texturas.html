@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparar texturas 4K vs 2K</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #f4f2ee; font-family: system-ui, sans-serif; color: #121212; }
+    #view { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+    .label {
+      position: fixed; top: 18px; width: 50%; text-align: center; pointer-events: none;
+    }
+    .label h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+    .label p { margin: 4px 0 0; font: 13px ui-monospace, Consolas, monospace; color: #6d6b66; }
+    #left { left: 0; }
+    #right { left: 50%; }
+    .divider { position: fixed; top: 0; bottom: 0; left: 50%; width: 2px; background: #121212; opacity: .15; pointer-events: none; }
+    .bar {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      display: flex; gap: 6px; padding: 6px; background: #fff; border-radius: 999px; box-shadow: 0 4px 20px rgba(0,0,0,.12);
+    }
+    .bar button { border: 0; background: none; padding: 9px 16px; border-radius: 999px; font: 600 14px system-ui; cursor: pointer; }
+    .bar button:hover, .bar button.on { background: #121212; color: #fff; }
+    #status { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 13px ui-monospace, monospace; color: #6d6b66; }
+    .hint { position: fixed; left: 18px; bottom: 26px; font: 12px ui-monospace, monospace; color: #6d6b66; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div class="divider"></div>
+  <div class="label" id="left"><h2>Antes · 4K</h2><p id="infoA">cargando…</p></div>
+  <div class="label" id="right"><h2>Después · 2K</h2><p id="infoB">cargando…</p></div>
+  <div id="status">cargando modelos…</div>
+  <div class="bar">
+    <button data-shot="full" class="on">Cuerpo</button>
+    <button data-shot="torso">Torso</button>
+    <button data-shot="face">Cara</button>
+    <button data-shot="shoes">Tenis</button>
+  </div>
+  <p class="hint">arrastra para rotar · rueda para zoom (ambos lados se mueven juntos)</p>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Cambia estas rutas para comparar otro personaje
+    const A = '/assets/models/Silentema/silentemaTposev2.fbx';
+    const B = '/assets/models/Silentema/silentemaTposev2_2k.fbx';
+    const IDLE = '/assets/models/Silentema/silentemaIlde.fbx';
+    const HEIGHT = 4.3;
+
+    const canvas = document.getElementById('view');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0xf4f2ee);
+
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 100);
+    camera.position.set(0, 2.4, 11);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.set(0, 2.15, 0);
+    controls.enableDamping = true;
+
+    function makeScene() {
+      const s = new THREE.Scene();
+      s.add(new THREE.HemisphereLight(0xffffff, 0x8890b0, 2.4));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+      sun.position.set(4, 9, 6);
+      s.add(sun);
+      return s;
+    }
+    const sceneA = makeScene(), sceneB = makeScene();
+
+    // mismas correcciones de material que el sitio (js/hero3d.js)
+    function fix(obj) {
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.frustumCulled = false;
+        [].concat(o.material).forEach((m) => {
+          if ('shininess' in m) m.shininess = Math.min(m.shininess, 20);
+          if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.vertexColors = false; }
+          if (m.alphaMap) { m.alphaMap = null; m.alphaTest = 0.5; }
+          m.opacity = 1; m.transparent = false; m.depthWrite = true; m.needsUpdate = true;
+        });
+      });
+    }
+    function normalize(model) {
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      model.scale.multiplyScalar(HEIGHT / box.getSize(new THREE.Vector3()).y);
+      model.updateMatrixWorld(true);
+      box.setFromObject(model);
+      const c = box.getCenter(new THREE.Vector3());
+      model.position.set(-c.x, -box.min.y, -c.z);
+    }
+
+    const loader = new FBXLoader();
+    const mixers = [];
+    async function load(url, scene, infoEl) {
+      const head = await fetch(url, { method: 'HEAD' });
+      const bytes = Number(head.headers.get('content-length')) || 0;
+      const t0 = performance.now();
+      const model = await loader.loadAsync(url);
+      const ms = performance.now() - t0;
+      fix(model); normalize(model); scene.add(model);
+      // tamaño real de la textura de color
+      let tex = '';
+      model.traverse((o) => { if (o.isMesh && o.material.map) tex = o.material.map; });
+      await new Promise((r) => { const w = () => (tex && tex.image ? r() : setTimeout(w, 50)); w(); });
+      const mb = bytes / 1048576;
+      const s4g = (bytes * 8) / 10e6;      // 4G ~10 Mb/s
+      infoEl.textContent = `${mb.toFixed(2)} MB · textura ${tex.image.width}×${tex.image.height} · ~${s4g.toFixed(1)} s en 4G`;
+      return model;
+    }
+
+    const [ma, mbModel, idle] = await Promise.all([
+      load(A, sceneA, document.getElementById('infoA')),
+      load(B, sceneB, document.getElementById('infoB')),
+      loader.loadAsync(IDLE)
+    ]);
+    for (const m of [ma, mbModel]) {
+      const mixer = new THREE.AnimationMixer(m);
+      mixer.clipAction(idle.animations[0]).play();
+      mixers.push(mixer);
+    }
+    document.getElementById('status').remove();
+
+    // encuadres
+    const shots = {
+      full:  { pos: [0, 2.4, 11],  target: [0, 2.15, 0] },
+      torso: { pos: [0, 3.0, 4.2], target: [0, 2.9, 0] },
+      face:  { pos: [0, 3.8, 2.6], target: [0, 3.75, 0] },
+      shoes: { pos: [0.6, 0.6, 2.2], target: [0, 0.3, 0] }
+    };
+    let anim = null;
+    document.querySelectorAll('[data-shot]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-shot]').forEach((x) => x.classList.toggle('on', x === b));
+      const s = shots[b.dataset.shot];
+      anim = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(),
+               p1: new THREE.Vector3(...s.pos), t1: new THREE.Vector3(...s.target) };
+    }));
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = clock.getDelta();
+      mixers.forEach((m) => m.update(dt));
+      if (anim) {
+        anim.t = Math.min(1, anim.t + dt * 1.6);
+        const e = 1 - Math.pow(1 - anim.t, 3);
+        camera.position.lerpVectors(anim.p0, anim.p1, e);
+        controls.target.lerpVectors(anim.t0, anim.t1, e);
+        if (anim.t >= 1) anim = null;
+      }
+      controls.update();
+
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+      camera.aspect = (w / 2) / h;
+      camera.updateProjectionMatrix();
+      renderer.setViewport(0, 0, w / 2, h); renderer.setScissor(0, 0, w / 2, h);
+      renderer.render(sceneA, camera);
+      renderer.setViewport(w / 2, 0, w / 2, h); renderer.setScissor(w / 2, 0, w / 2, h);
+      renderer.render(sceneB, camera);
+    });
+  </script>
+</body>
+</html>

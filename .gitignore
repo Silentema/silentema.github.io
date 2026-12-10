@@ -1,0 +1,31 @@
+# Archivos que NO se suben a GitHub: originales pesados y respaldos que el sitio no usa.
+# Se quedan solamente en tu computadora.
+
+# --- Carpeta Portafolio: sólo se suben las versiones para web ---
+# (renders y capturas originales: el sitio usa las copias optimizadas de assets/img)
+assets/Portafolio/**/*.png
+assets/Portafolio/**/*.jpg
+assets/Portafolio/**/*.jpeg
+assets/Portafolio/**/*.fbx
+# modelos originales: se suben sólo las copias ligeras "_1k.glb"
+assets/Portafolio/**/*.glb
+!assets/Portafolio/**/*_1k.glb
+# videos originales: se suben sólo los "-web.mp4" (los .mkv sí se suben)
+assets/Portafolio/**/*.mp4
+!assets/Portafolio/**/*-web.mp4
+
+# --- Personajes del inicio: originales en T-pose (FBX 4K y 2K) y respaldos ---
+# (el sitio usa los .glb y las animaciones .fbx)
+assets/models/**/*Tpose*
+assets/models/**/*.png
+assets/models/Mesa/nuevoMesa3.fbx
+assets/models/Silentema/esperandov2.fbx
+
+# --- Foto original (el sitio usa yo-web.jpg) ---
+assets/img/Yo.jpg
+
+# --- Archivos del sistema y del editor ---
+desktop.ini
+Thumbs.db
+.DS_Store
+.claude/
