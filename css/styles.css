@@ -436,6 +436,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: opacity .2s;
 }
 .contact__mail:hover { opacity: .7; }
+.contact__cv { display: inline-flex; align-items: center; gap: 10px; margin-top: 36px; padding: 14px 26px; border-radius: 999px; background: var(--hero-text); color: var(--hero-bg); font-size: 16px; font-weight: 700; transition: transform .2s, opacity .2s; }
+.contact__cv:hover { transform: translateY(-2px); opacity: .9; }
+.contact__cv svg { width: 20px; height: 20px; }
+.contact__cv .mono { font-size: 11px; font-weight: 500; letter-spacing: .08em; opacity: .7; }
 .socials { list-style: none; padding: 0; margin: 48px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .socials a { display: block; padding: 10px 20px; border: 1.5px solid rgba(255, 255, 255, .35); border-radius: 999px; font-size: 14px; font-weight: 500; transition: all .2s; }
 .socials a:hover { background: var(--hero-text); color: var(--hero-bg); border-color: var(--hero-text); }
