@@ -237,8 +237,6 @@ let tiles = [];            // sus imágenes, en orden
 let idx = 0;               // imagen que le toca
 let phase = 'off';         // off → wait → walk → turn → grab → look → putback → (walk…) → exit → gone | dead
 let fromLeft = true;
-let observer = null;
-let inView = false;
 let Hpx = 250;             // altura del personaje en pantalla
 const feet = new THREE.Vector2();    // destino de los pies (px en la franja)
 const pos = new THREE.Vector2();     // posición actual de los pies
@@ -325,14 +323,20 @@ function start(slideEl) {
   if (!tiles.length) return;
   phase = 'wait';
   canvas.hidden = false;
-  observer = new IntersectionObserver(([e]) => { inView = e.isIntersecting && e.intersectionRatio > 0.5; }, { root: pj, threshold: [0, 0.5, 0.75] });
-  observer.observe(slide);
   load().then(() => {
     if (phase === 'off') return;
     sizeCanvas();
     clock.getDelta();
     renderer.setAnimationLoop(frame);
   }).catch((err) => console.warn('No se pudo cargar a Silentema en el pop-up', err));
+}
+
+// ¿Ya se ve la lámina? Basta con que se vea la mitad de ella o, si es más alta que
+// la pantalla (en celular las fotos van una debajo de otra), media pantalla de ella.
+function slideInView() {
+  const r = slide.getBoundingClientRect(), v = pj.getBoundingClientRect();
+  const visible = Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top);
+  return visible > 0.5 * Math.min(r.height, v.height);
 }
 
 function begin() {
@@ -593,7 +597,7 @@ function frame() {
   if (!slide || !slide.isConnected) return;
   const resized = sizeCanvas();
   if (phase === 'wait') {
-    if (!inView) return;
+    if (!slideInView()) return;
     begin();
   } else if (resized && phase !== 'dead' && phase !== 'gone') {
     fitSize();
@@ -702,7 +706,6 @@ function frame() {
 /* ---------- API para js/main.js ---------- */
 function stop() {
   renderer.setAnimationLoop(null);
-  if (observer) { observer.disconnect(); observer = null; }
   if (photo) dropPhoto();
   if (mixer) mixer.stopAllAction();
   current = null;
@@ -713,7 +716,6 @@ function stop() {
   slide = null;
   tiles = [];
   phase = 'off';
-  inView = false;
   canvas.hidden = true;
 }
 
